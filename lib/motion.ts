@@ -4,6 +4,27 @@ import { animate, createTimeline, onScroll, stagger, utils } from "animejs";
 export const DUR = { fast: 150, base: 400, slow: 600, count: 900 } as const;
 export const EASE = "out(3)";
 
+/** onScroll measures trigger positions when it is created. Fonts, images and
+ *  route changes shift the layout afterwards, which left reveals waiting for a
+ *  scroll position that no longer exists. Re-measure the scroll containers
+ *  whenever the page height changes (at most once per frame). */
+type Container = ReturnType<typeof onScroll>["container"];
+const containers = new Set<Container>();
+let frame = 0;
+
+function watch(params: Parameters<typeof onScroll>[0]) {
+  const observer = onScroll(params);
+  if (typeof window === "undefined" || typeof ResizeObserver === "undefined") return observer;
+  if (containers.size === 0) {
+    new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => containers.forEach((c) => c?.refresh()));
+    }).observe(document.documentElement);
+  }
+  containers.add(observer.container);
+  return observer;
+}
+
 export function prefersReduced(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +53,7 @@ export function revealSection(root: HTMLElement): () => void {
     duration: DUR.slow,
     ease: EASE,
     delay: stagger(60),
-    autoplay: onScroll({ target: root, enter: "bottom-=80 top", repeat: false }),
+    autoplay: watch({ target: root, enter: "bottom-=80 top", repeat: false }),
   });
 
   return () => {
@@ -61,7 +82,7 @@ export function countUp(el: HTMLElement, to: number): () => void {
     onComplete: () => {
       el.textContent = String(to);
     },
-    autoplay: onScroll({ target: el, enter: "bottom-=40 top", repeat: false }),
+    autoplay: watch({ target: el, enter: "bottom-=40 top", repeat: false }),
   });
 
   return () => {
