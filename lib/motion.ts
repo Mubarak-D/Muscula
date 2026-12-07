@@ -4,32 +4,24 @@ import { animate, createTimeline, onScroll, stagger, utils } from "animejs";
 export const DUR = { fast: 150, base: 400, slow: 600, count: 900 } as const;
 export const EASE = "out(3)";
 
-/** onScroll measures trigger positions once, when it is created. Fonts and
- *  images finish loading after that and shift the layout, which left most
- *  reveals waiting for a scroll position that no longer exists. Re-measure the
- *  observers created before the page and fonts settled; later ones measure a
- *  settled layout already. */
-let pending: Set<ReturnType<typeof onScroll>> | null = null;
-let settled = false;
+/** onScroll measures trigger positions when it is created. Fonts, images and
+ *  route changes shift the layout afterwards, which left reveals waiting for a
+ *  scroll position that no longer exists. Re-measure the scroll containers
+ *  whenever the page height changes (at most once per frame). */
+type Container = ReturnType<typeof onScroll>["container"];
+const containers = new Set<Container>();
+let frame = 0;
 
 function watch(params: Parameters<typeof onScroll>[0]) {
   const observer = onScroll(params);
-  if (settled || typeof window === "undefined") return observer;
-  if (!pending) {
-    pending = new Set();
-    let waiting = 2;
-    const done = () => {
-      if (--waiting > 0) return;
-      settled = true;
-      new Set([...(pending ?? [])].map((o) => o.container)).forEach((c) => c?.refresh());
-      pending = null;
-    };
-    if (document.readyState === "complete") requestAnimationFrame(done);
-    else window.addEventListener("load", done, { once: true });
-    if (document.fonts) document.fonts.ready.then(done);
-    else done();
+  if (typeof window === "undefined" || typeof ResizeObserver === "undefined") return observer;
+  if (containers.size === 0) {
+    new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => containers.forEach((c) => c?.refresh()));
+    }).observe(document.documentElement);
   }
-  pending.add(observer);
+  containers.add(observer.container);
   return observer;
 }
 
