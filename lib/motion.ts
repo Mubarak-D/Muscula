@@ -4,6 +4,35 @@ import { animate, createTimeline, onScroll, stagger, utils } from "animejs";
 export const DUR = { fast: 150, base: 400, slow: 600, count: 900 } as const;
 export const EASE = "out(3)";
 
+/** onScroll measures trigger positions once, when it is created. Fonts and
+ *  images finish loading after that and shift the layout, which left most
+ *  reveals waiting for a scroll position that no longer exists. Re-measure the
+ *  observers created before the page and fonts settled; later ones measure a
+ *  settled layout already. */
+let pending: Set<ReturnType<typeof onScroll>> | null = null;
+let settled = false;
+
+function watch(params: Parameters<typeof onScroll>[0]) {
+  const observer = onScroll(params);
+  if (settled || typeof window === "undefined") return observer;
+  if (!pending) {
+    pending = new Set();
+    let waiting = 2;
+    const done = () => {
+      if (--waiting > 0) return;
+      settled = true;
+      new Set([...(pending ?? [])].map((o) => o.container)).forEach((c) => c?.refresh());
+      pending = null;
+    };
+    if (document.readyState === "complete") requestAnimationFrame(done);
+    else window.addEventListener("load", done, { once: true });
+    if (document.fonts) document.fonts.ready.then(done);
+    else done();
+  }
+  pending.add(observer);
+  return observer;
+}
+
 export function prefersReduced(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +61,7 @@ export function revealSection(root: HTMLElement): () => void {
     duration: DUR.slow,
     ease: EASE,
     delay: stagger(60),
-    autoplay: onScroll({ target: root, enter: "bottom-=80 top", repeat: false }),
+    autoplay: watch({ target: root, enter: "bottom-=80 top", repeat: false }),
   });
 
   return () => {
@@ -61,7 +90,7 @@ export function countUp(el: HTMLElement, to: number): () => void {
     onComplete: () => {
       el.textContent = String(to);
     },
-    autoplay: onScroll({ target: el, enter: "bottom-=40 top", repeat: false }),
+    autoplay: watch({ target: el, enter: "bottom-=40 top", repeat: false }),
   });
 
   return () => {
