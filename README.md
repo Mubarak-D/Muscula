@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Muscula
 
-## Getting Started
+Launch concept site for Muscula Nutrition, a 27 g protein bar brand. It is a small storefront with a product page, cart and checkout hand-off.
 
-First, run the development server:
+## Features
+
+- Home page with hero, macro band (protein, carbs, energy), price cards, marquee and editorial image sections.
+- Product page and an About page.
+- Cart with purchase options (single bar and a multi-bar pack). Totals, bar counts and pack savings are computed in `lib/cart.ts`.
+- Checkout form with two choices: pay, or send the order over WhatsApp with a prefilled message. The order reference is kept in `sessionStorage` for the confirmation page.
+- Scroll reveals and page transitions using Anime.js.
+
+## Tech stack
+
+Next.js (App Router), React, TypeScript, Tailwind CSS 4, Anime.js.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build
+npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+No environment variables. Cart logic has unit tests with the Node test runner:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+node --test lib/cart.test.ts
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+(This needs a Node version that runs TypeScript files directly.)
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+app/          Routes: home, product, cart, confirmation, about
+components/   Hero, MacroBand, PriceCards, CartLines, CheckoutForm, ...
+lib/          products and pricing data, cart logic and tests, images, motion
+scripts/      crop-assets.ps1 crops source photos into public/images
+public/       Images
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Status
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Approved client concept, parked until launch. There is no backend: orders are not stored or paid for online. The WhatsApp number, pricing, nutrition panel and some copy in `lib/products.ts` are placeholders and must be replaced with the client's real values before it goes live.
